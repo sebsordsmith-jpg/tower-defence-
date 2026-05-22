@@ -1,0 +1,782 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>360 Tower Defence</title>
+  <style>
+    :root {
+      --bg: #6ca632;
+      --bg2: #84bc3d;
+      --panel: rgba(104, 86, 52, .90);
+      --panel2: rgba(119, 98, 61, .92);
+      --panel3: rgba(139, 115, 72, .94);
+      --text: #1f1a11;
+      --muted: #5c4e34;
+      --muted2: #7a6948;
+      --gold: #f5c44a;
+      --green: #68b24a;
+      --red: #c95b51;
+      --blue: #6da2d6;
+      --purple: #9a7bb8;
+      --orange: #d4974f;
+      --cyan: #73c8c3;
+      --border: rgba(67, 52, 27, .30);
+      --borderStrong: rgba(67, 52, 27, .45);
+      --shadow: rgba(45,31,11,.26);
+      --glowBlue: rgba(109,162,214,.18);
+      --glowGold: rgba(245,196,74,.20);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; }
+    body {
+      margin: 0;
+      overflow: hidden;
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      user-select: none;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(167, 211, 74, .55), transparent 38%),
+        radial-gradient(circle at 12% 16%, rgba(145, 185, 68, .26), transparent 26%),
+        radial-gradient(circle at 88% 12%, rgba(184, 222, 90, .22), transparent 24%),
+        linear-gradient(145deg, #689f31 0%, #7fb83b 55%, #6a9f33 100%);
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background-image:
+        linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: radial-gradient(circle at center, black 0%, transparent 76%);
+    }
+
+    button, select {
+      font-family: inherit;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background:
+        linear-gradient(180deg, #efe0bf, #d2b98d);
+      color: var(--text);
+      padding: 10px 13px;
+      cursor: pointer;
+      font-weight: 800;
+      letter-spacing: .01em;
+      box-shadow: 0 9px 22px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.15);
+      transition: transform .12s ease, filter .12s ease, opacity .12s ease, border-color .12s ease, box-shadow .12s ease;
+    }
+    button:hover:not(:disabled) {
+      filter: brightness(1.11);
+      transform: translateY(-1px);
+      border-color: rgba(255,255,255,.32);
+      box-shadow: 0 12px 26px rgba(0,0,0,.28), 0 0 18px var(--glowBlue), inset 0 1px 0 rgba(255,255,255,.18);
+    }
+    button:active:not(:disabled) { transform: translateY(1px) scale(.99); }
+    button:disabled { opacity: .42; cursor: not-allowed; filter: grayscale(.35); }
+
+    .danger { background: linear-gradient(180deg, #a74657, #5c1f2c); }
+    .good { background: linear-gradient(180deg, #7ab950, #5f9640); }
+    .gold { background: linear-gradient(180deg, #efc657, #be9740); }
+    .purple { background: linear-gradient(180deg, #8c56c9, #4a2c73); }
+
+    #gameCanvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      background:
+        radial-gradient(circle at center, rgba(154, 204, 65, .92) 0%, rgba(126, 180, 54, .97) 58%, #729f39 100%);
+    }
+
+    #hud { position: fixed; inset: 0; pointer-events: none; }
+
+    .topbar {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+      pointer-events: auto;
+    }
+
+    .statline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      max-width: min(72vw, 1040px);
+      padding: 8px;
+      border: 1px solid rgba(68, 53, 28, .36);
+      border-radius: 22px;
+      background: rgba(112, 92, 56, .78);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 12px 30px rgba(0,0,0,.22);
+    }
+
+    .pill {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(74, 58, 31, .32);
+      background: linear-gradient(180deg, rgba(130, 107, 67, .92), rgba(111, 90, 55, .90));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.18);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 13px;
+      color: #efe2c7;
+      backdrop-filter: blur(10px);
+      white-space: nowrap;
+    }
+    .pill::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.08), transparent);
+      transform: translateX(-130%);
+      animation: pillSheen 7s linear infinite;
+      pointer-events: none;
+    }
+    @keyframes pillSheen { 0%, 75% { transform: translateX(-130%); } 100% { transform: translateX(130%); } }
+    .pill b { color: var(--gold); font-size: 14px; text-shadow: 0 0 12px rgba(255,214,110,.35); }
+
+    .rightControls {
+      display: flex;
+      gap: 9px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      padding: 8px;
+      border-radius: 22px;
+      background: rgba(112, 92, 56, .78);
+      border: 1px solid rgba(68, 53, 28, .36);
+      backdrop-filter: blur(12px);
+    }
+    .speedControls {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .speedControls button {
+      min-width: 44px;
+      padding: 10px 9px;
+      background: linear-gradient(180deg, #e8d6b1, #ccb182);
+    }
+    .speedControls button.active {
+      color: #2f250f;
+      background: linear-gradient(180deg, #f4c551, #e0ae36);
+      border-color: rgba(170, 126, 38, .65);
+      box-shadow: 0 0 14px rgba(238, 195, 74, .32), inset 0 1px 0 rgba(255,255,255,.35);
+    }
+
+    .sidePanel {
+      position: absolute;
+      right: 14px;
+      top: 86px;
+      width: 386px;
+      max-height: calc(100vh - 106px);
+      overflow-y: auto;
+      scrollbar-width: thin;
+      background:
+        linear-gradient(180deg, rgba(233, 220, 191, .94), rgba(221, 203, 167, .92));
+      border: 1px solid rgba(101, 80, 42, .34);
+      box-shadow: 0 18px 50px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.08);
+      border-radius: 24px;
+      padding: 16px;
+      pointer-events: auto;
+      backdrop-filter: blur(16px) saturate(1.25);
+    }
+    .sidePanel h2, .sidePanel h3 { margin: 2px 0 10px; letter-spacing: .01em; }
+    .sidePanel h2 {
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sidePanel h2::before { content: ""; color: var(--gold); filter: drop-shadow(0 0 8px var(--glowGold)); }
+
+    .section {
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(255,255,255,.065), rgba(255,255,255,.025));
+      padding: 13px;
+      margin-bottom: 12px;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+    }
+
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid1 { display: grid; grid-template-columns: 1fr; gap: 9px; }
+    #runtimeUpgrades button { text-align: left; background: linear-gradient(180deg, #83bd53, #6ea247); color: #f6edda; }
+    .runtimeTabs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin-top: 12px;
+      margin-bottom: 10px;
+    }
+    .runtimeTabs button {
+      padding: 8px 7px;
+      border-radius: 12px;
+      font-size: 11px;
+      background: linear-gradient(180deg, rgba(255,255,255,.075), rgba(255,255,255,.025));
+      color: var(--muted);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.06);
+    }
+    .runtimeTabs button.active {
+      color: #f9f2df;
+      background: linear-gradient(180deg, #7fbc4f, #689a41);
+      border-color: rgba(84, 122, 41, .62);
+      box-shadow: 0 0 12px rgba(123, 183, 79, .20), inset 0 1px 0 rgba(255,255,255,.14);
+    }
+    .runtimeEmpty {
+      border: 1px dashed rgba(255,255,255,.14);
+      border-radius: 14px;
+      padding: 12px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+      background: rgba(255,255,255,.035);
+    }
+
+    .small { font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .tiny { font-size: 11px; color: var(--muted2); line-height: 1.35; }
+    .greenText { color: var(--green); text-shadow: 0 0 12px rgba(107,240,168,.24); }
+    .redText { color: var(--red); }
+    .goldText { color: var(--gold); text-shadow: 0 0 12px rgba(255,214,110,.28); }
+    .blueText { color: var(--blue); }
+    .purpleText { color: var(--purple); }
+    .rarity-common { color: #b7bec8; }
+    .rarity-standard { color: #8fd3ff; }
+    .rarity-rare { color: #6bf0a8; }
+    .rarity-super_rare { color: #4f7dff; }
+    .rarity-legendary { color: #d99bff; }
+    .rarity-godly { color: #ffd66e; text-shadow: 0 0 12px rgba(255,214,110,.35); }
+    .equipTag {
+      display: inline-flex;
+      gap: 4px;
+      align-items: center;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(0,0,0,.18);
+      padding: 3px 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      margin: 2px 3px 2px 0;
+    }
+
+    #mainMenu, #deathScreen, #researchOverlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 50% 10%, rgba(89, 136, 45, .24), transparent 38%),
+        linear-gradient(180deg, rgba(10, 32, 16, .84), rgba(8, 24, 13, .88));
+      z-index: 20;
+      pointer-events: auto;
+      backdrop-filter: blur(10px) saturate(1.2);
+    }
+    #mainMenu { z-index: 60; }
+    #deathScreen { z-index: 70; }
+    #researchOverlay { z-index: 80; }
+    #mainMenu.active, #deathScreen.active, #researchOverlay.active { display: flex; }
+    #deathScreen {
+      background:
+        radial-gradient(circle at 50% 0%, rgba(127, 174, 66, .18), transparent 34%),
+        linear-gradient(180deg, rgba(12, 35, 18, .72), rgba(10, 28, 15, .78));
+    }
+
+    #mainMenu .menuBox {
+      width: min(1220px, calc(100vw - 28px));
+      max-height: min(880px, calc(100vh - 28px));
+      overflow: hidden;
+      border: 2px solid rgba(98, 79, 44, .52);
+      border-radius: 30px;
+      background:
+        linear-gradient(180deg, rgba(231, 217, 186, .98), rgba(217, 198, 162, .97));
+      box-shadow: 0 28px 90px rgba(0,0,0,.62), inset 0 1px 0 rgba(255,255,255,.48);
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      pointer-events: auto;
+      position: relative;
+      z-index: 2;
+    }
+    #mainMenu .menuBox, #mainMenu .menuBox * { pointer-events: auto; }
+    #mainMenu button, #mainMenu .tabBtn, #mainMenu [role="button"] { position: relative; z-index: 3; pointer-events: auto; }
+
+    #mainMenu .menuHeader {
+      padding: 24px 26px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+    #mainMenu .menuHeader h1 {
+      margin: 0;
+      font-size: clamp(30px, 4vw, 48px);
+      line-height: .96;
+      letter-spacing: -.04em;
+      color: #1f2419;
+      text-shadow: none;
+    }
+    #mainMenu .menuHeader p { margin: 8px 0 0; color: #4c4b3a; font-size: 14px; }
+    #mainMenu #metaShardText {
+      display: inline-block;
+      color: #f1c754;
+      font-weight: 900;
+      min-width: 20px;
+      text-align: right;
+    }
+    #mainMenu .menuHeader > div:last-child {
+      border: 2px solid rgba(98, 121, 54, .85);
+      border-radius: 16px;
+      padding: 10px 16px;
+      background: linear-gradient(180deg, #2d4f28, #243f22);
+      color: #efe7ce;
+      font-weight: 900;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 6px 14px rgba(0,0,0,.25);
+    }
+
+    #mainMenu .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      padding: 12px 22px 16px;
+      border-top: 2px solid rgba(130, 108, 68, .42);
+      border-bottom: 2px solid rgba(130, 108, 68, .42);
+      background: rgba(211, 192, 153, .48);
+    }
+    #mainMenu .tabBtn {
+      padding: 14px 10px;
+      border-radius: 18px;
+      font-size: 14px;
+      background: linear-gradient(180deg, #efe4c8, #dfceaa);
+      color: #3a3726;
+      border: 2px solid rgba(127, 105, 62, .45);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.38);
+    }
+    #mainMenu .tabBtn.active {
+      color: #24351f;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(255,255,255,.28), transparent 46%),
+        linear-gradient(180deg, #b9d99f, #96bd79);
+      box-shadow: 0 10px 22px rgba(58, 90, 42, .22), inset 0 0 0 1px rgba(255,255,255,.22);
+      border-color: rgba(95, 132, 63, .72);
+    }
+
+    #mainMenu .tabContent { overflow-y: auto; padding: 22px; display: none; scrollbar-width: thin; color: #262113; }
+    #mainMenu .tabContent.active { display: block; animation: fadeIn .18s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, rgba(255,255,255,.075), rgba(255,255,255,.032));
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 20px;
+      padding: 14px;
+      min-height: 122px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      box-shadow: 0 12px 28px rgba(0,0,0,.20), inset 0 1px 0 rgba(255,255,255,.07);
+      transition: transform .14s ease, border-color .14s ease, background .14s ease;
+    }
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--blue), var(--purple), var(--gold));
+      opacity: .55;
+    }
+    .card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.24); background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.04)); }
+    .cardTitle {
+      font-size: 15px;
+      font-weight: 900;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+    }
+    .cardDesc { color: var(--muted); font-size: 12px; line-height: 1.45; flex: 1; }
+    .cardFooter { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+    #mainMenu .playPanel { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, .75fr); gap: 16px; }
+    #mainMenu .bigPlay {
+      position: relative;
+      overflow: hidden;
+      min-height: 340px;
+      border-radius: 26px;
+      padding: 28px;
+      border: 2px solid rgba(138, 114, 72, .42);
+      background:
+        radial-gradient(circle at 88% 86%, rgba(170, 153, 118, .22), transparent 36%),
+        linear-gradient(180deg, rgba(236, 224, 196, .96), rgba(223, 206, 171, .94));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 20px 46px rgba(0,0,0,.20);
+    }
+    #mainMenu .bigPlay::after {
+      content: "";
+      position: absolute;
+      right: -70px;
+      top: 20px;
+      width: 260px;
+      height: 260px;
+      border-radius: 50%;
+      border: 38px solid rgba(164, 147, 112, .18);
+      box-shadow: 0 0 70px rgba(120,106,75,.08);
+      pointer-events: none;
+    }
+    #mainMenu .bigPlay h2 { font-size: clamp(32px, 5vw, 58px); line-height: .95; margin: 0 0 14px; letter-spacing: -.05em; color: #1e2719; }
+    #mainMenu .bigPlay p { color: #4d4634; max-width: 760px; line-height: 1.6; font-size: 15px; }
+    #mainMenu .bigPlay button {
+      font-size: 20px;
+      padding: 17px 30px;
+      margin-top: 16px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #e5b948, #c69533);
+      border-color: rgba(124, 89, 27, .7);
+      color: #2a2212;
+    }
+    #mainMenu #playTab .section {
+      border: 2px solid rgba(103, 118, 72, .56);
+      border-radius: 24px;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(132, 162, 78, .16), transparent 60%),
+        linear-gradient(180deg, rgba(38, 56, 30, .93), rgba(26, 40, 22, .94));
+      color: #dfc992;
+    }
+    #mainMenu #playTab .section h3 { color: #d8be82; font-size: 22px; margin-top: 2px; }
+    #mainMenu #playTab .small { color: #e0c98f; font-size: 14px; line-height: 1.55; }
+    #mainMenu #playTab .tiny { color: #cbb47d; font-size: 12px; }
+
+    .researchMachine {
+      width: min(920px, calc(100vw - 28px));
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 30px;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(217,155,255,.18), transparent 40%),
+        linear-gradient(180deg, rgba(23, 48, 80, .98), rgba(5, 13, 25, .98));
+      padding: 26px;
+      box-shadow: 0 26px 84px rgba(0,0,0,.64), inset 0 1px 0 rgba(255,255,255,.1);
+    }
+    .researchMachine h1 { margin: 0 0 8px; font-size: clamp(28px, 4vw, 44px); letter-spacing: -.04em; }
+    .deathPanel {
+      width: min(1180px, calc(100vw - 28px));
+      border: 2px solid rgba(105, 84, 46, .58);
+      border-radius: 28px;
+      background:
+        linear-gradient(180deg, rgba(235, 223, 194, .98), rgba(221, 203, 168, .96));
+      box-shadow: 0 26px 84px rgba(0,0,0,.58), inset 0 1px 0 rgba(255,255,255,.55);
+      color: #221b0f;
+      padding: 20px 24px;
+    }
+    .deathHead {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 12px;
+    }
+    .deathHead img {
+      width: 98px;
+      height: 98px;
+      object-fit: contain;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,.20));
+    }
+    .deathHead h1 { margin: 0 0 4px; font-size: clamp(34px, 5vw, 62px); line-height: .95; }
+    .deathHead .small { color: #4e4027; font-size: 24px; }
+    #deathStats.deathStatsPanel {
+      border: 2px solid rgba(88, 74, 41, .46);
+      border-radius: 24px;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(109, 153, 68, .14), transparent 60%),
+        linear-gradient(180deg, rgba(31, 48, 23, .92), rgba(23, 35, 18, .93));
+      color: #e5d1a5;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      min-height: 180px;
+    }
+    .deathStatCol h3 { margin: 0 0 8px; color: #d7bd84; font-size: 34px; }
+    .deathStatCol .small { color: #dac796; line-height: 1.5; font-size: 24px; }
+    .deathActions { display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end; margin-top: 14px; }
+    .deathActions button { font-size: 20px; padding: 14px 22px; border-radius: 16px; }
+    .reelWrap {
+      position: relative;
+      height: 132px;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.16);
+      border-radius: 22px;
+      background: rgba(0,0,0,.30);
+      margin: 20px 0;
+      box-shadow: inset 0 0 28px rgba(0,0,0,.35);
+    }
+    .marker {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 4px;
+      background: linear-gradient(180deg, transparent, var(--gold), transparent);
+      box-shadow: 0 0 22px var(--gold);
+      z-index: 2;
+    }
+    #reel { position: absolute; left: 0; top: 14px; display: flex; gap: 10px; transition: transform 4s cubic-bezier(.12,.82,.13,1); }
+    .reelItem {
+      width: 190px;
+      height: 102px;
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.04));
+      padding: 11px;
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.08);
+    }
+    .reelItem b { font-size: 14px; }
+    .reelItem span { font-size: 11px; color: var(--muted); margin-top: 7px; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, rgba(24, 47, 78, .96), rgba(8, 17, 32, .96));
+      border: 1px solid rgba(255,255,255,.18);
+      border-radius: 999px;
+      padding: 11px 18px;
+      box-shadow: 0 14px 34px rgba(0,0,0,.42), 0 0 24px rgba(114,194,255,.12);
+      z-index: 50;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity .2s ease, bottom .2s ease;
+      color: var(--text);
+      font-weight: 800;
+    }
+    .toast.show { opacity: 1; bottom: 34px; }
+
+    .placeBar {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      max-width: calc(100vw - 420px);
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 9px;
+      pointer-events: auto;
+      padding: 10px;
+      border-radius: 22px;
+      background: rgba(4, 10, 20, .42);
+      border: 1px solid rgba(255,255,255,.08);
+      backdrop-filter: blur(12px);
+    }
+    .placeBar:empty { display: none; }
+    .placeTabs, .placeButtons { display:flex; flex-wrap:wrap; gap:7px; }
+    .placeTabs button { padding:8px 9px; font-size:11px; background: linear-gradient(180deg, rgba(255,255,255,.075), rgba(255,255,255,.025)); color:var(--muted); }
+    .placeTabs button.active { color: #2f250f; background: linear-gradient(180deg, #f4c551, #e0ae36); border-color: rgba(170, 126, 38, .65); }
+    .placeButtons button { background: linear-gradient(180deg, #83bd53, #6ea247); color: #f6edda; }
+    .selecting {
+      outline: 2px solid var(--gold);
+      box-shadow: 0 0 0 4px rgba(255,214,110,.12), 0 0 24px rgba(255,214,110,.36) !important;
+      border-color: rgba(255,214,110,.7);
+    }
+
+    @media (max-width: 900px) {
+      .topbar { flex-direction: column; align-items: stretch; }
+      .statline { max-width: 100%; }
+      .rightControls { justify-content: stretch; }
+      .rightControls button { flex: 1; }
+      .sidePanel { width: calc(100vw - 24px); right: 12px; top: auto; bottom: 80px; max-height: 42vh; }
+      .placeBar { max-width: calc(100vw - 24px); left: 12px; bottom: 12px; }
+      .playPanel { grid-template-columns: 1fr; }
+      .tabs { grid-template-columns: 1fr 1fr; }
+      .menuHeader { align-items: flex-start; flex-direction: column; }
+      #deathStats.deathStatsPanel { grid-template-columns: 1fr; }
+      .deathHead h1 { font-size: 42px; }
+      .deathHead .small { font-size: 18px; }
+      .deathStatCol h3 { font-size: 26px; }
+      .deathStatCol .small { font-size: 18px; }
+    }
+    #castleOverlay {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: min(10vw, 170px);
+      min-width: 90px;
+      transform: translate(-50%, -50%);
+      z-index: 4;
+      pointer-events: none;
+      filter: drop-shadow(0 18px 28px rgba(0,0,0,.48));
+    }
+    #castleOverlay .castleAsset {
+      display: block;
+      width: 100%;
+      height: auto;
+      image-rendering: auto;
+    }
+    #castleOverlay .castleHp {
+      position: absolute;
+      left: 18%;
+      right: 18%;
+      bottom: -9px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(0,0,0,.62);
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.25);
+    }
+    #castleOverlay .castleHp div {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #62ef9d, #7df7ff);
+    }</style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <div id="hud">
+    <div class="topbar">
+      <div class="statline" id="stats"></div>
+      <div class="rightControls">
+        <button id="menuBtn">Menu</button>
+        <button id="pauseBtn">Pause</button>
+        <div id="speedControls" class="speedControls"></div>
+        <button id="startWaveBtn" class="good">Start Wave</button>
+      </div>
+    </div>
+
+    <div class="sidePanel" id="sidePanel">
+      <h2>In-Wave Upgrades</h2>
+      <div class="small">Buy run upgrades by category. Researched upgrades appear in these tabs after they are unlocked.</div>
+      <div id="runtimeTabs" class="runtimeTabs"></div>
+      <div id="runtimeUpgrades" class="grid1"></div>
+      <div id="matchTradeControls" class="section" style="margin-top:12px; display:none;">
+        <h3>Market Sales</h3>
+        <div class="small" id="matchTradeSummary">Sell resources during the active match only.</div>
+        <div class="grid2" style="margin-top:8px;">
+          <button id="matchSellGoodsBtn" class="gold">Sell Goods</button>
+          <button id="matchSellResourcesBtn" class="gold">Sell Resources</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="placeBar" id="placeBar"></div>
+  </div>
+
+  <div id="mainMenu" class="active">
+    <div class="menuBox">
+      <div class="menuHeader">
+        <div>
+          <h1>360 Tower Defence</h1>
+          <p>Defend the central castle from enemies spawning near the edge of your view.</p>
+        </div>
+        <div class="pill">Meta Shards: <b id="metaShardText">0</b></div>
+      </div>
+      <div class="tabs">
+        <button class="tabBtn active" data-tab="playTab" onclick="window.__tdOpenTab && window.__tdOpenTab('playTab')">Play</button>
+        <button class="tabBtn" data-tab="permTab" onclick="window.__tdOpenTab && window.__tdOpenTab('permTab')">Permanent Upgrades</button>
+        <button class="tabBtn" data-tab="researchTab" onclick="window.__tdOpenTab && window.__tdOpenTab('researchTab')">Research</button>
+        <button class="tabBtn" data-tab="heroesTab" onclick="window.__tdOpenTab && window.__tdOpenTab('heroesTab')">Heroes</button>
+      </div>
+      <div id="playTab" class="tabContent active">
+        <div class="playPanel">
+          <div class="bigPlay">
+            <h2>Protect the Castle</h2>
+            <p>Enemies attack from all directions near the edge of your view. Buy attack, attack speed, and health immediately from the in-game panel. Research unlocks extra upgrades, placeable walls, traps, turrets, farms, and advanced effects.</p>
+            <button id="playBtn" class="good" onclick="window.__tdPlay && window.__tdPlay()">Play / Continue</button>
+          </div>
+          <div class="section">
+            <h3>Current Run</h3>
+            <div id="menuRunStats" class="small"></div>
+            <h3>Unlocked Runtime Items</h3>
+            <div id="unlockedSummary" class="small"></div>
+          </div>
+        </div>
+      </div>
+      <div id="permTab" class="tabContent">
+        <h2>Permanent Upgrades</h2>
+        <div class="small">Bought with Meta Shards earned after death. These improve every future run.</div>
+        <div class="cards" id="permCards" style="margin-top:12px;"></div>
+      </div>
+      <div id="researchTab" class="tabContent">
+        <h2>Research</h2>
+        <div class="small">Open crate-style research rolls to unlock new in-game upgrade paths and placeables.</div>
+        <div class="section" style="margin-top:12px; display:flex; justify-content:space-between; gap:12px; align-items:center; flex-wrap:wrap;">
+          <div>
+            <b>Research Cost:</b> <span class="goldText" id="researchCostText">0</span> Meta Shards<br />
+            <span class="tiny">The roll only lands on something not yet unlocked.</span>
+          </div>
+          <button id="openResearchBtn" class="purple">Open Research Crate</button>
+        </div>
+        <div class="cards" id="researchCards" style="margin-top:12px;"></div>
+      </div>
+      <div id="heroesTab" class="tabContent">
+        <h2>Heroes</h2>
+        <div class="cards" id="heroCards" style="margin-top:12px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="deathScreen">
+    <div class="deathPanel">
+      <div class="deathHead">
+        <img src="./assets/castle-destroyed.png" alt="" />
+        <div>
+          <h1>Castle Destroyed</h1>
+          <p class="small">Your run ended. Spend earned Meta Shards on permanent upgrades or research before trying again.</p>
+        </div>
+      </div>
+      <div id="deathStats" class="section deathStatsPanel"></div>
+      <div class="deathActions">
+        <button id="deathMenuBtn">Open Upgrade Menu</button>
+        <button id="newRunBtn" class="good">Start New Run</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="researchOverlay">
+    <div class="researchMachine">
+      <h1>Research Crate</h1>
+      <p class="small">Rolling through locked upgrades...</p>
+      <div class="reelWrap">
+        <div class="marker"></div>
+        <div id="reel"></div>
+      </div>
+      <div id="researchResult" class="section small">Preparing roll...</div>
+      <div style="display:flex; justify-content:flex-end; gap:10px;">
+        <button id="closeResearchBtn" disabled>Close</button>
+      </div>
+    </div>
+  </div>
+  <div id="castleOverlay" aria-hidden="true">
+    <img class="castleAsset" src="./assets/player-castle.png" alt="" />
+    <div class="castleHp"><div></div></div>
+  </div>
+  <div id="toast" class="toast"></div>
+  <script type="module" src="./src/main.js?v=visible-world-13"></script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
